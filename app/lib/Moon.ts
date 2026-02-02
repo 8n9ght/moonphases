@@ -8,6 +8,7 @@ export type MoonData = {
   illumination: number;
   altitudeDeg: number;
   azimuthDeg: number;
+
 };
 
 export type NextMoonPhase = {

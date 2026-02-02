@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Scene from "./Scene";
 import Card from "./Card";
 import type { MoonData, NextMoonPhase } from "../lib/Moon";
+import Footer from "./Footer";
 
 type ApiResponse = {
   current: MoonData;
@@ -17,9 +18,12 @@ const Client = () => {
   useEffect(() => {
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+
         try {
           const res = await fetch(
-            `/api?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}`,
+            `/api?lat=${lat}&lon=${lon}`,
             { cache: "no-store" }
           );
 
@@ -35,8 +39,8 @@ const Client = () => {
     );
   }, []);
 
-  if (!data) return <p>Loading Moon data…</p>;
   if (error) return <p>{error}</p>;
+  if (!data) return <p>Loading Moon data…</p>;
 
   const { current, nextPhases } = data;
 
@@ -53,14 +57,17 @@ const Client = () => {
     };
 
   return (
-    <div className="flex flex-col items-center p-3 h-full bg-[hsl(235,73%,4%)] gap-3">
-      <h1 className="text-center text-[3rem] text-white">MoonPhases</h1>
+    <div className="flex flex-col items-center p-3 h-full w-full bg-[hsl(235,73%,4%)] gap-3 relative lg:items-start lg:px-5">
+      <h1 className="text-center text-[3rem] lg:text-[5rem] text-white z-2 ">MoonPhases</h1>
 
-      <Scene data={current} />
+      <Scene
+        phaseAngleDeg={current.phaseAngleDeg}
+        illumination={current.illumination}
+      />
 
-      <p className="text-3xl text-white">{current.phaseName}</p>
+      <p className="text-3xl lg:text-5xl text-white z-2 mt-20 lg:mt-0">{current.phaseName}</p>
 
-      <section className="flex flex-col gap-3 items-center text-[#ffffffae]">
+      <section className="flex flex-col gap-3 items-center text-[#ffffffae] z-2 lg:items-start">
         <p>{Math.round(current.ageDays)} days since the last New Moon</p>
         <p>{Math.round(current.illumination * 100)}% of the moon is illuminated</p>
         <p>
@@ -70,14 +77,15 @@ const Client = () => {
         <p>You can see the moon at {formatAzimuth(current.azimuthDeg)}</p>
       </section>
 
-      <section className="flex flex-col gap-4 items-center">
-        <h3 className="text-2xl text-white">Next phases</h3>
-        <article className="grid grid-cols-2 gap-4">
+      <section className="flex flex-col gap-4 items-center z-2 lg:items-start lg:mt-10">
+        <h3 className="text-2xl text-white lg:text-4xl">Next phases</h3>
+        <article className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:mt-5">
             {nextPhases.map((p, i) => (
             <Card key={i} phase={p.phaseName} date={p.dateISO} />
             ))}
         </article>
       </section>
+      <Footer />
     </div>
   );
 };

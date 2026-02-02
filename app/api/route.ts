@@ -19,5 +19,6 @@ export const GET = (req: Request) => {
   return NextResponse.json({
     current: getMoonData(now, lat, lon),
     nextPhases: getNextMoonPhases(now),
+    headers: {"Cache-Control":"no-store"}
   });
 };

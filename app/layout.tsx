@@ -13,7 +13,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>
+      <body className="bg-[hsl(235,73%,4%)] flex align-middle justify-center text-white">
         {children}
       </body>
     </html>
