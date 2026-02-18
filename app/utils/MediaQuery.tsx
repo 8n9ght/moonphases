@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-const UseMediaQuery = (query: string) => {
+const useMediaQuery = (query: string) => {
   const [matches, setMatches] = useState(false);
 
   useEffect(() => {
@@ -18,4 +18,4 @@ const UseMediaQuery = (query: string) => {
   return matches;
 }
 
-export default UseMediaQuery;
+export default useMediaQuery;

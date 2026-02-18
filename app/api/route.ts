@@ -7,7 +7,12 @@ export const GET = (req: Request) => {
   const lat = Number(searchParams.get("lat"));
   const lon = Number(searchParams.get("lon"));
 
-  if (Number.isNaN(lat) || Number.isNaN(lon)) {
+  if (
+    Number.isNaN(lat) ||
+    Number.isNaN(lon) ||
+    lat < -90 || lat > 90 ||
+    lon < -180 || lon > 180
+  ) {
     return NextResponse.json(
       { error: "Invalid latitude or longitude" },
       { status: 400 }
@@ -16,9 +21,13 @@ export const GET = (req: Request) => {
 
   const now = new Date();
 
-  return NextResponse.json({
-    current: getMoonData(now, lat, lon),
-    nextPhases: getNextMoonPhases(now),
-    headers: {"Cache-Control":"no-store"}
-  });
+  return NextResponse.json(
+    {
+      current: getMoonData(now, lat, lon),
+      nextPhases: getNextMoonPhases(now),
+    },
+    {
+      headers: { "Cache-Control": "no-store" },
+    }
+  );
 };

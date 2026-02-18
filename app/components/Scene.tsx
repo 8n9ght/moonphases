@@ -5,17 +5,15 @@ import { Canvas } from "@react-three/fiber";
 import { Suspense, useEffect, useRef } from "react";
 import * as THREE from "three";
 import { MoonData } from "../lib/Moon";
-import UseMediaQuery from "../utils/MediaQuery";
+import useMediaQuery from "../utils/MediaQuery";
 
 type SceneProps = {
   phaseAngleDeg: MoonData["phaseAngleDeg"];
   illumination: MoonData["illumination"];
 };
 
-const Moon = () => {
+const Moon = ({ isDesktop }: { isDesktop: boolean }) => {
   const { scene } = useGLTF("/models/moon.glb");
-
-  const isDesktop = UseMediaQuery("(min-wdith: 1024px)");
 
   const moonPosition: [number, number, number] = isDesktop
     ? [0, 0, 0]
@@ -26,11 +24,15 @@ const Moon = () => {
 
 const Scene = ({ phaseAngleDeg, illumination }: SceneProps) => {
 
-  const isDesktop = UseMediaQuery("(min-wdith: 1024px)");
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
 
   const camPosition: [number, number, number] = isDesktop
-    ? [0, 0, 1]
+    ? [0, 0, 5]
     : [0, 0, 6];
+
+  const moonTarget: [number, number, number] = isDesktop
+    ? [0, 0, 0]
+    : [0, 0.5, 0];
 
   const lightRef = useRef<THREE.DirectionalLight>(null);
 
@@ -40,35 +42,34 @@ const Scene = ({ phaseAngleDeg, illumination }: SceneProps) => {
 
   const phaseRad = (phaseAngleDeg * Math.PI) / 180;
 
-  const offset = Math.PI;
-
-  const x = Math.sin(phaseRad + offset);
-  const z = Math.cos(phaseRad + offset);
-
+  const x = Math.sin(phaseRad);
+  const z = -Math.cos(phaseRad);
 
   useEffect(() => {
     if (!lightRef.current) return;
 
-    lightRef.current.target.position.set(0, 0.5, 0);
-
+    lightRef.current.target.position.set(...moonTarget);
     lightRef.current.target.updateMatrixWorld();
-  }, []);
+  }, [isDesktop, moonTarget]);
 
   return (
     <Canvas
-      dpr={1}
+      dpr={[1, 1.5]}
       camera={{ position: camPosition, fov: 35 }}
       gl={{ alpha: true }}
       className="absolute! z-1 lg:translate-x-60 xl:translate-x-100"
     >
       <Suspense fallback={null}>
 
-        <Moon />
-
+        <Moon isDesktop={isDesktop} />
 
         <directionalLight
           ref={lightRef}
-          position={[x * LIGHT_DISTANCE, 0.5, z * LIGHT_DISTANCE]}
+          position={[
+            moonTarget[0] + x * LIGHT_DISTANCE,
+            moonTarget[1],
+            moonTarget[2] + z * LIGHT_DISTANCE,
+          ]}
           intensity={intensity}
         />
 

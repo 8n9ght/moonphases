@@ -11,50 +11,81 @@ type ApiResponse = {
   nextPhases: NextMoonPhase[];
 };
 
+const DEFAULT_LAT = 48.8566;
+const DEFAULT_LON = 2.3522;
+
+const DIRECTIONS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
+
+const azimuthToCardinal = (deg: number) => {
+  const a = ((deg % 360) + 360) % 360;
+  const idx = Math.round(a / 45) % 8;
+  return DIRECTIONS[idx];
+};
+
+const formatAzimuth = (azDeg: number) => {
+  const a = ((azDeg % 360) + 360) % 360;
+  return `${a.toFixed(1)}° ${azimuthToCardinal(a)}`;
+};
+
+const fetchMoonData = async (lat: number, lon: number): Promise<ApiResponse> => {
+  const res = await fetch(`/api?lat=${lat}&lon=${lon}`, { cache: "no-store" });
+  if (!res.ok) throw new Error("API error");
+  return (await res.json()) as ApiResponse;
+};
+
 const Client = () => {
   const [data, setData] = useState<ApiResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const loadData = async (lat: number, lon: number) => {
+      try {
+        const json = await fetchMoonData(lat, lon);
+        setData(json);
+      } catch (e) {
+        console.error("Failed to load moon data:", e);
+        setError("Unable to load moon data");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (!navigator.geolocation) {
+      loadData(DEFAULT_LAT, DEFAULT_LON);
+      return;
+    }
+
     navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const lat = pos.coords.latitude;
-        const lon = pos.coords.longitude;
-
-        try {
-          const res = await fetch(
-            `/api?lat=${lat}&lon=${lon}`,
-            { cache: "no-store" }
-          );
-
-          if (!res.ok) throw new Error("API error");
-
-          const json = (await res.json()) as ApiResponse;
-          setData(json);
-        } catch (e) {
-          setError("Unable to load moon data");
-        }
-      },
-      () => setError("Geolocation denied")
+      (pos) => loadData(pos.coords.latitude, pos.coords.longitude),
+      () => loadData(DEFAULT_LAT, DEFAULT_LON)
     );
   }, []);
 
-  if (error) return <p>{error}</p>;
-  if (!data) return <p>Loading Moon data…</p>;
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full w-full bg-[hsl(235,73%,4%)] gap-4">
+        <div className="w-12 h-12 border-2 border-white/20 border-t-white/80 rounded-full animate-spin" />
+        <p className="text-white/60 text-sm tracking-widest uppercase">Loading Moon data…</p>
+      </div>
+    );
+  }
+
+  if (error || !data) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full w-full bg-[hsl(235,73%,4%)] gap-3">
+        <p className="text-red-400/80 text-lg">⚠ {error ?? "Something went wrong"}</p>
+        <button
+          onClick={() => window.location.reload()}
+          className="px-4 py-2 border border-white/20 rounded-md text-white/60 text-sm hover:bg-white/5 transition-colors"
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   const { current, nextPhases } = data;
-
-  const azimuthToCardinal = (deg: number) => {
-        const directions = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-        const a = ((deg % 360) + 360) % 360;
-        const idx = Math.round(a / 45) % 8;
-        return directions[idx];
-    };
-
-    const formatAzimuth = (azDeg: number) => {
-        const a = ((azDeg % 360) + 360) % 360;
-        return `${a.toFixed(1)}° ${azimuthToCardinal(a)}`;
-    };
 
   return (
     <div className="flex flex-col items-center p-3 h-full w-full bg-[hsl(235,73%,4%)] gap-3 relative lg:items-start lg:px-5">
@@ -80,9 +111,9 @@ const Client = () => {
       <section className="flex flex-col gap-4 items-center z-2 lg:items-start lg:mt-10">
         <h3 className="text-2xl text-white lg:text-4xl">Next phases</h3>
         <article className="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:mt-5">
-            {nextPhases.map((p, i) => (
+          {nextPhases.map((p, i) => (
             <Card key={i} phase={p.phaseName} date={p.dateISO} />
-            ))}
+          ))}
         </article>
       </section>
       <Footer />
